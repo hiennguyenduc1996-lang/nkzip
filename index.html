@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>NKZip</title>
-<script>window.NK_BAN = '2.0.4';</script>
+<script>window.NK_BAN = '2.0.5';</script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://drive.google.com">
@@ -129,6 +129,14 @@
   .khoi2 h5 { margin:0 0 4px; font-size:13px; }
   .macs { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
   .macs button.chon { border-color:var(--vang2); color:var(--vang); background:var(--the2); }
+  .nutCho { font-size:11.5px; padding:3px 9px; border-radius:999px; border:1.5px dashed var(--vien); color:var(--mo); background:transparent; flex:none; }
+  .nutCho:hover { border-color:var(--xanh); color:var(--xanh); }
+  .nutCho.bat { border:1.5px solid transparent; background:var(--xanh); color:#04260f; }
+  .cau.choD input { opacity:.45; }
+  .cau.choD > span:first-child { color:var(--xanh); }
+  .tdCho { margin-top:12px; padding:9px 12px; border-radius:12px; border:1.5px solid var(--xanh); font-size:13px; }
+  .tdCho b { color:var(--xanh); }
+  .nhanCho { font-size:10.5px; padding:1px 6px; border-radius:999px; background:var(--xanh); color:#04260f; font-weight:700; margin-left:4px; white-space:nowrap; }
 
   /* phân tích kiểu ZipGrade */
   .pt { display:grid; grid-template-columns:62px 52px 52px 1fr 50px; align-items:center; gap:8px; padding:8px 4px; border-bottom:1px solid #1f3270; }
@@ -493,7 +501,7 @@
 <body>
 <div id="khung">
   <header id="dau">
-    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.4</span></div>
+    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.5</span></div>
     <button id="nutCheDo" class="cheDo" style="display:none"></button>
     <div class="giua"><div class="doan" id="tabBen"></div></div>
     <select id="chonTk" class="anDT" style="display:none" title="Tài khoản đang làm việc"></select>
@@ -506,7 +514,7 @@
     <aside id="ben">
       <h4 id="tdBen"></h4>
       <div id="dsBen"></div>
-      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.4 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
+      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.5 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
     </aside>
     <main id="chinh"></main>
   </div>
@@ -535,7 +543,7 @@
     <button class="vang" type="submit" id="dkNut">Gửi đăng kí</button>
     <div class="chuyenDN">Đã có tài khoản? <a href="#" id="denDN">Đăng nhập</a></div>
   </form>
-  <div class="banTT" style="margin-top:10px">NKZip v2.0.4 <span class="banMoi"></span></div>
+  <div class="banTT" style="margin-top:10px">NKZip v2.0.5 <span class="banMoi"></span></div>
   <div class="tacGia">Tác giả: <b>Nguyễn Đức Hiền</b>, giáo viên Vật lý trường THCS và THPT Nguyễn Khuyến Bình Dương.<br>Facebook: <a href="https://www.facebook.com/nguyen.hien.828861/" target="_blank" rel="noopener">facebook.com/nguyen.hien.828861</a><br>Thông tin &amp; tải NKZip: <a href="https://nkzip.web.app/" target="_blank" rel="noopener">nkzip.web.app</a></div>
 </div></div>
 <div id="hopMk" class="qHop" style="position:fixed;z-index:25"><form class="the" id="fMk">
@@ -1408,6 +1416,9 @@ var CHAM = (function () {
   function k1(de) { return mang(de && de.p1, 'ABCDE'); }
   function k2(de) { return mang(de && de.p2, 'DS'); }
   function k3(de) { return ((de && de.p3) || []).map(function (x) { return String(x == null ? '' : x).trim(); }); }
+  // Phần III "cho điểm": de.cho3 = [chỉ số câu, …] → mọi bài được trọn điểm câu đó (kể cả bỏ trống / tô 2 ô).
+  // Đáp án gốc de.p3 giữ nguyên; chỉ có hiệu lực ở câu có đáp án. Bản app cũ bỏ qua trường này → chấm theo đáp án gốc.
+  function cho3(de) { var r = []; ((de && de.cho3) || []).forEach(function (i) { if (i >= 0) r[+i] = true; }); return r; }
 
   function chuanSo(s) {                      // '0,95' -> 0.95 ; không phải số -> null
     s = String(s == null ? '' : s).trim().replace(/\./g, ',');
@@ -1457,7 +1468,7 @@ var CHAM = (function () {
       if (!cac.length) return { loi: 'made', made: doc.made };
       ma = cac[0]; tam = true;
     }
-    var de = ky.de[ma], d = ky.diem, i, j, a = k1(de), b = k2(de), c = k3(de);
+    var de = ky.de[ma], d = ky.diem, i, j, a = k1(de), b = k2(de), c = k3(de), t3 = cho3(de);
     var p1 = doc.p1 || '', p2 = doc.p2 || '', p3 = doc.p3 || [];
     var kq = { made: ma, tamMa: tam, d1: 0, d2: 0, d3: 0, dung1: 0, so1: 0, dung3: 0, so3: 0, ct1: [], ct2: [], ct3: [], diem2: [] };
     // Phần I
@@ -1489,7 +1500,7 @@ var CHAM = (function () {
     for (i = 0; i < c.length; i++) {
       if (!c[i]) { kq.ct3.push(-1); continue; }
       kq.so3++;
-      var d3 = bangNhau(p3[i] || '', c[i]);
+      var d3 = !!t3[i] || bangNhau(p3[i] || '', c[i]);
       kq.ct3.push(d3 ? 1 : 0);
       if (d3) { kq.dung3++; kq.d3 += d.p3; }
     }
@@ -1560,7 +1571,8 @@ var CHAM = (function () {
     var a1 = k1(de), a2 = k2(de), a3 = k3(de), p1 = bai.p1 || '', p2 = bai.p2 || '', p3 = bai.p3 || [];
     for (i = 0; i < a1.length; i++) if (a1[i]) { var c = p1[i]; if (c === '*') ra.kep.push('I.' + (i + 1)); else if (!c || c === '-') ra.trong.push('I.' + (i + 1)); }
     for (i = 0; i < a2.length; i++) if (a2[i]) { var nh = 'II.' + ((i >> 2) + 1) + 'abcd'[i & 3], d = p2[i]; if (d === '*') ra.kep.push(nh); else if (!d || d === '-') ra.trong.push(nh); }
-    for (i = 0; i < a3.length; i++) if (a3[i]) { var t = String(p3[i] || ''); if (t.indexOf('*') >= 0) ra.kep.push('III.' + (i + 1)); else if (!t.trim()) ra.trong.push('III.' + (i + 1)); }
+    var t3 = cho3(de);
+    for (i = 0; i < a3.length; i++) if (a3[i] && !t3[i]) { var t = String(p3[i] || ''); if (t.indexOf('*') >= 0) ra.kep.push('III.' + (i + 1)); else if (!t.trim()) ra.trong.push('III.' + (i + 1)); }
     return ra;
   }
   // Các ô máy đọc chưa chắc (mã từ OMR: 'I.18', 'II.1a', 'III.3/1', 'SBD.3', 'Mã đề.2', 'ảnh mờ') → câu dễ hiểu.
@@ -1571,7 +1583,7 @@ var CHAM = (function () {
       var m;
       if ((m = /^I\.(\d+)$/.exec(s))) { if (!de || a1[m[1] - 1]) ra.push('Phần I câu ' + m[1]); }
       else if ((m = /^II\.(\d+)([abcd])$/.exec(s))) { if (!de || a2[(m[1] - 1) * 4 + 'abcd'.indexOf(m[2])]) ra.push('Phần II câu ' + m[1] + m[2]); }
-      else if ((m = /^III\.(\d+)\/(\d+)$/.exec(s))) { if (!de || a3[m[1] - 1]) ra.push('Phần III câu ' + m[1] + ' (chữ số thứ ' + m[2] + ')'); }
+      else if ((m = /^III\.(\d+)\/(\d+)$/.exec(s))) { if (!de || (a3[m[1] - 1] && !cho3(de)[m[1] - 1])) ra.push('Phần III câu ' + m[1] + ' (chữ số thứ ' + m[2] + ')'); }
       else if ((m = /^SBD\.(\d+)$/.exec(s))) ra.push('SBD cột ' + m[1]);
       else if ((m = /^Mã đề\.(\d+)$/.exec(s))) ra.push('Mã đề cột ' + m[1]);
       else ra.push(s);
@@ -1590,7 +1602,7 @@ var CHAM = (function () {
     return ds;
   }
 
-  return { cham: cham, timDe: timDe, timHS: timHS, gonSBD: gonSBD, moTaNghi: moTaNghi, boSoThua: boSoThua, diemToiDa: diemToiDa, diemGoc: diemGoc, heSo: heSo, chiaDeu: chiaDeu, MON: MON, diemMacDinh: diemMacDinh, bangNhau: bangNhau, kiemTra: kiemTra, loiBao: loiBao, soVN: soVN, tron: tron, k1: k1, k2: k2, k3: k3 };
+  return { cham: cham, timDe: timDe, timHS: timHS, gonSBD: gonSBD, moTaNghi: moTaNghi, boSoThua: boSoThua, diemToiDa: diemToiDa, diemGoc: diemGoc, heSo: heSo, chiaDeu: chiaDeu, MON: MON, diemMacDinh: diemMacDinh, bangNhau: bangNhau, cho3: cho3, kiemTra: kiemTra, loiBao: loiBao, soVN: soVN, tron: tron, k1: k1, k2: k2, k3: k3 };
 })();
 if (typeof module !== 'undefined') module.exports = CHAM;
 
@@ -1745,7 +1757,7 @@ var VE = (function () {
         if (!ch.ct3[i]) {                              // đáp án đúng phía trên câu + chữ x đỏ bên trái
           rong = b.nhan(a3[i].split('|')[0], x, y, dat.length ? XANH : CAM);
           c.font = 'bold ' + Math.round(px * 0.42) + 'px sans-serif'; c.fillStyle = DO; c.fillText('x', x - px * 0.42, y + px * 0.42);
-        }
+        } else if (CHAM.cho3(de)[i]) b.nhan('cho điểm', x, y, XANH);   // câu cho điểm: ai cũng đúng
         void daSua;                                   // không vẽ nhãn "sửa" nữa
       }
     }
@@ -5164,11 +5176,11 @@ var QUET = (function () {
         ((i & 3) === 3 && c.diem2 ? '<span class="mo" style="width:auto;margin-left:auto">câu ' + ((i >> 2) + 1) + ': ' + vn(c.diem2[i >> 2]) + 'đ</span>' : '') + '</div>';
     }
     // Phần III
-    var co3 = false;
+    var co3 = false, t3 = CHAM.cho3(de);
     for (i = 0; i < a3.length; i++) if (a3[i]) {
       if (!co3) { h += '<div class="tdPhan">Phần III <small>đáp án · bài làm</small></div>'; co3 = true; }
-      dung = CHAM.bangNhau(r.p3[i] || '', a3[i]);
-      h += '<div class="cau' + (dung ? '' : ' sai2') + '"><span>' + (i + 1) + '</span><b class="khoa" style="min-width:70px">' + esc(a3[i].replace(/\|/g, ' / ')) + '</b><input data-p="3" data-i="' + i + '" value="' + esc(r.p3[i] || '') + '" maxlength="4" style="width:90px;padding:5px 8px;border-color:' + (dung ? 'var(--xanh)' : 'var(--do)') + '"></div>';
+      dung = !!t3[i] || CHAM.bangNhau(r.p3[i] || '', a3[i]);
+      h += '<div class="cau' + (dung ? '' : ' sai2') + '"><span>' + (i + 1) + '</span><b class="khoa" style="min-width:70px">' + esc(a3[i].replace(/\|/g, ' / ')) + (t3[i] ? '<span class="nhanCho" title="Câu cho điểm: mọi bài được trọn điểm">cho điểm</span>' : '') + '</b><input data-p="3" data-i="' + i + '" value="' + esc(r.p3[i] || '') + '" maxlength="4" style="width:90px;padding:5px 8px;border-color:' + (dung ? 'var(--xanh)' : 'var(--do)') + '"></div>';
     }
     h += '<div class="hang" style="margin-top:16px;position:sticky;bottom:-14px;background:var(--the);padding:10px 0"><button class="vang" id="sLuu">' + (moi ? 'Lưu bài' : 'Lưu thay đổi') + '</button>' + (moi ? '<button id="sDong">Đóng</button>' : '<button id="sPdf" title="Xuất phiếu của học sinh này ra PDF">⇩ PDF</button><button class="nguy" id="sXoa" style="margin-left:auto">Xoá bài</button>') + '</div>';
     var ben = $('#xemBen', khungXem()), cuon = ben.scrollTop;
@@ -5291,12 +5303,14 @@ var QUET = (function () {
     for (i = 0; i < a2.length; i++) if (a2[i]) (function (i) {
       ds.push({ nhan: ((i >> 2) + 1) + 'abcd'[i & 3], phan: 2, cau: (i >> 2), da: a2[i].split('').map(ds12).join('/'), khoa: a2[i].split('').map(ds12), diem: '', lay: function (r) { return ds12((r.p2 || '')[i] || '-'); }, dung: function (r) { var c = (r.p2 || '')[i]; return !!c && a2[i].indexOf(c) >= 0; } });
     })(i);
+    var t3 = CHAM.cho3(de);
     for (i = 0; i < a3.length; i++) if (a3[i]) (function (i) {
-      ds.push({ nhan: 'TL' + (i + 1), phan: 3, da: a3[i].replace(/\|/g, ' / '), khoa: null, goc: a3[i], diem: k.diem.p3, lay: function (r) { return String((r.p3 || [])[i] || '').trim() || '–'; }, dung: function (r) { return CHAM.bangNhau((r.p3 || [])[i] || '', a3[i]); } });
+      var cho = !!t3[i];
+      ds.push({ nhan: 'TL' + (i + 1), phan: 3, cho: cho, da: a3[i].replace(/\|/g, ' / ') + (cho ? ' (cho điểm)' : ''), khoa: null, goc: a3[i], diem: k.diem.p3, lay: function (r) { return String((r.p3 || [])[i] || '').trim() || '–'; }, dung: function (r) { return cho || CHAM.bangNhau((r.p3 || [])[i] || '', a3[i]); } });
     })(i);
     return ds;
   }
-  function laDung(c, t) { return c.khoa ? c.khoa.indexOf(t) >= 0 : CHAM.bangNhau(t, c.goc); }
+  function laDung(c, t) { return c.cho || (c.khoa ? c.khoa.indexOf(t) >= 0 : CHAM.bangNhau(t, c.goc)); }
   function chonMa(k, hienTai) {
     var mas = Object.keys(k.de);
     if (mas.indexOf(hienTai) >= 0) return hienTai;
@@ -5406,7 +5420,7 @@ var QUET = (function () {
     var dau = ['QuizName', 'QuizClass', 'FirstName', 'LastName', 'StudentID', chiTN ? 'CustomID' : 'Điểm theo công thức mới', 'Earned Points', 'Possible Points', 'PercentCorrect', 'QuizCreated', 'DataExported', 'Key Version'];
     for (var q = 1; q <= n1 + n2 * 4 + n3; q++) dau.push('Stu' + q, 'PriKey' + q, 'Points' + q, 'Mark' + q);
     var bai = (dsCho || KQ.filter(function (r) { return !r.chuaGui; })).filter(function (r) { return r.diem != null; }).map(function (r) {
-      var de = k.de[r.made] || {}, a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), o = [], dat = 0, toi = 0, i;
+      var de = k.de[r.made] || {}, a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), t3 = CHAM.cho3(de), o = [], dat = 0, toi = 0, i;
       var them = function (khoa, hs, dung) {
         if (!khoa) { o.push('', '', 0, ''); return; }
         toi++; if (dung) dat++;
@@ -5414,7 +5428,7 @@ var QUET = (function () {
       };
       for (i = 0; i < n1; i++) { var c1 = (r.p1 || '')[i] || ''; c1 = /^[A-E]$/.test(c1) ? c1 : ''; them(a1[i] || '', c1, !!c1 && (a1[i] || '').indexOf(c1) >= 0); }
       for (i = 0; i < n2 * 4; i++) { var c2 = (r.p2 || '')[i] || ''; them((a2[i] || '').split('').map(TF).join(''), TF(c2), /^[DS]$/.test(c2) && (a2[i] || '').indexOf(c2) >= 0); }
-      for (i = 0; i < n3; i++) { var c3 = String((r.p3 || [])[i] || '').trim(); c3 = c3.indexOf('*') >= 0 ? '' : c3; them((a3[i] || '').split('|')[0], c3, !!c3 && !!a3[i] && CHAM.bangNhau(c3, a3[i])); }
+      for (i = 0; i < n3; i++) { var c3 = String((r.p3 || [])[i] || '').trim(); c3 = c3.indexOf('*') >= 0 ? '' : c3; them((a3[i] || '').split('|')[0], c3, !!a3[i] && (!!t3[i] || (!!c3 && CHAM.bangNhau(c3, a3[i])))); }
       var t = tachTen(r.ten || '');
       return [tenK(k), r.lop || '', t[0], t[1], /^\d+$/.test(r.sbd) ? Number(r.sbd) : r.sbd, chiTN ? String(r.sbd) : r.diem, dat, toi, toi ? Math.round(dat * 10000 / toi) / 100 : 0, ngayTao, luc, r.made].concat(o);
     }).sort(function (x, y) { return String(x[3]).localeCompare(String(y[3]), 'vi') || String(x[2]).localeCompare(String(y[2]), 'vi') || String(x[4]).localeCompare(String(y[4]), 'vi', { numeric: true }); });
@@ -5676,7 +5690,7 @@ var QUET = (function () {
           if (!kk) return null;
           if (v.phan === 1) { c = (r.p1 || '')[v2.i] || '-'; return { dung: c !== '-' && kk.indexOf(c) >= 0, ghi: c === '-' ? '–' : c }; }
           if (v.phan === 2) { c = (r.p2 || '')[v2.i] || '-'; return { dung: c !== '-' && kk.indexOf(c) >= 0, ghi: c === 'D' ? 'T' : c === 'S' ? 'F' : c === '*' ? '*' : '–', cau2: v2.i >> 2 }; }
-          c = String((r.p3 || [])[v2.i] || '').trim(); return { dung: CHAM.bangNhau(c, kk), ghi: c || '–' };
+          c = String((r.p3 || [])[v2.i] || '').trim(); return { dung: !!CHAM.cho3(k.de[r.made])[v2.i] || CHAM.bangNhau(c, kk), ghi: c || '–' };
         }
       });
     })(q);
@@ -6190,9 +6204,9 @@ var QUET = (function () {
     KQ.forEach(function (r) {
       if (r.diem == null || r.chuaGui) return;
       var de = k.de[r.made]; if (!de) return;
-      var a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), ng = r.nghi || [], cua = [], i;
+      var a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), t3 = CHAM.cho3(de), ng = r.nghi || [], cua = [], i;
       for (i = 0; i < a3.length; i++) {
-        if (!a3[i]) continue;
+        if (!a3[i] || t3[i]) continue;                 // câu cho điểm: bài nào cũng đúng, không cần mở xem
         var d = String((r.p3 || [])[i] || '').trim();
         if (CHAM.bangNhau(d, a3[i])) continue;
         var g = goiYP3(d, a3[i]);
@@ -6280,6 +6294,7 @@ var QUET = (function () {
       var cacDa = Object.keys(da).map(function (m) { return da[m]; }), mot = cacDa.every(function (x) { return x === cacDa[0]; });
       var tren = mot ? '<b>' + esc(cacDa[0].replace(/\|/g, ' / ')) + '</b>' :
         Object.keys(da).map(function (m) { return '<b class="nho">' + esc(m) + ': ' + esc(da[m].replace(/\|/g, ' / ')) + '</b>'; }).join('');
+      if (mas.some(function (m) { return CHAM.cho3(k.de[m])[i]; })) tren += '<span class="nhanCho" title="Câu cho điểm: bài nào cũng được trọn điểm; bảng dưới vẫn liệt kê các giá trị khác đáp án gốc để tham khảo">cho điểm</span>';
       cot += '<div class="gtCot"><div class="gtDa"><small>Câu ' + (i + 1) + '</small>' + tren + '<small>' + dung + ' bài đúng</small></div>' +
         (sai.length ? (function (ii) { return sai.map(function (v) {
           return '<button class="gtSai' + (v === TRONG_GT ? ' trong' : '') + (gtCau === ii && gtTK === v ? ' chon' : '') + '" data-gt="' + ii + '|' + esc(v) + '" title="Xem các bài tô ' + esc(v) + '"><span>' + esc(v) + '</span><i>' + dem[v] + '</i></button>';
@@ -6325,11 +6340,11 @@ var QUET = (function () {
   // các câu (có đáp án) học sinh bỏ trống; mo = máy thấy có vết tô mờ ở câu đó (đánh dấu "chưa chắc" lúc quét)
   function cauTrong(k, r) {
     var de = k.de[r.made]; if (!de) return [];
-    var a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), ng = r.nghi || [], ra = [], i;
+    var a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), t3 = CHAM.cho3(de), ng = r.nghi || [], ra = [], i;
     var co = function (ma) { return ng.some(function (x) { return x === ma || x.indexOf(ma + '/') === 0; }); };
     for (i = 0; i < a1.length; i++) if (a1[i] && ((r.p1 || '')[i] || '-') === '-') ra.push({ nhan: 'Phần I câu ' + (i + 1), mo: co('I.' + (i + 1)) });
     for (i = 0; i < a2.length; i++) if (a2[i] && ((r.p2 || '')[i] || '-') === '-') ra.push({ nhan: 'Phần II câu ' + ((i >> 2) + 1) + 'abcd'[i & 3], mo: co('II.' + ((i >> 2) + 1) + 'abcd'[i & 3]) });
-    for (i = 0; i < a3.length; i++) if (a3[i] && !String((r.p3 || [])[i] || '').trim()) ra.push({ nhan: 'Phần III câu ' + (i + 1), mo: co('III.' + (i + 1)) });
+    for (i = 0; i < a3.length; i++) if (a3[i] && !t3[i] && !String((r.p3 || [])[i] || '').trim()) ra.push({ nhan: 'Phần III câu ' + (i + 1), mo: co('III.' + (i + 1)) });
     return ra;
   }
   // danh sách bài của một chế độ: [{ r, ghi: [dòng ghi chú], cua (gợi ý sửa Phần III), hs (gợi ý gán học sinh) }]
@@ -6557,11 +6572,18 @@ var QUET = (function () {
   function chuanDe(k, d) {
     var g = gioiHan(k), a = CHAM.k1(d), b = CHAM.k2(d), c = CHAM.k3(d);
     while (a.length < g.p1) a.push(''); while (b.length < g.p2 * 4) b.push(''); while (c.length < g.p3) c.push('');
-    return { p1: a.slice(0, g.p1), p2: b.slice(0, g.p2 * 4), p3: c.slice(0, g.p3) };
+    return themCho3({ p1: a.slice(0, g.p1), p2: b.slice(0, g.p2 * 4), p3: c.slice(0, g.p3) }, d);
   }
   function gonDe(k, d) {       // cắt theo số câu đã khai báo
     var s = soCau(k);
-    return { p1: d.p1.slice(0, s.p1), p2: d.p2.slice(0, s.p2 * 4), p3: d.p3.slice(0, s.p3) };
+    return themCho3({ p1: d.p1.slice(0, s.p1), p2: d.p2.slice(0, s.p2 * 4), p3: d.p3.slice(0, s.p3) }, d);
+  }
+  // giữ danh sách câu Phần III "cho điểm" (chỉ câu còn trong đề và có đáp án); không có câu nào thì bỏ hẳn trường
+  function themCho3(moi, cu) {
+    var t = CHAM.cho3(cu), ds = [];
+    for (var i = 0; i < moi.p3.length; i++) if (t[i] && moi.p3[i]) ds.push(i);
+    if (ds.length) moi.cho3 = ds;
+    return moi;
   }
   function batDauSua(k) {
     SUA = sao(k); SUA.so = soCau(k);
@@ -6611,9 +6633,11 @@ var QUET = (function () {
       h += '</div>';
     }
     if (coP2 && s.p3) {
+      var t3 = CHAM.cho3(de);
       h += '<div class="tdPhan">Phần III <small>tối đa 4 kí tự · nhiều đáp án cùng đúng ngăn bằng dấu | (ví dụ 0,5|0,50)</small></div><div class="luoi">';
-      for (i = 0; i < s.p3; i++) h += '<div class="cau"><span>' + (i + 1) + '</span><input data-p="3" data-i="' + i + '" value="' + esc(de.p3[i]) + '" placeholder="vd 0,95" style="width:140px;padding:6px 9px"></div>';
-      h += '</div>';
+      for (i = 0; i < s.p3; i++) h += '<div class="cau' + (t3[i] ? ' choD' : '') + '"><span>' + (i + 1) + '</span><input data-p="3" data-i="' + i + '" value="' + esc(de.p3[i]) + '" placeholder="vd 0,95" style="width:120px;padding:6px 9px">' +
+        '<button class="nutCho' + (t3[i] ? ' bat' : '') + '" data-cho="' + i + '" title="Mọi bài được trọn điểm câu này, kể cả bỏ trống. Đáp án gốc vẫn giữ.">' + (t3[i] ? '✓ Cho điểm' : 'Cho điểm') + '</button></div>';
+      h += '</div><div id="eCho" class="tdCho"></div>';
     }
     h += '<div class="hang" style="margin-top:16px"><span class="mo" id="eNhac">Mọi thay đổi được tự động lưu</span></div></div>';
     $('#noiDung').innerHTML = h;
@@ -6679,7 +6703,40 @@ var QUET = (function () {
         b.classList.toggle('co'); tong(); henLuu();
       };
     });
-    $$('#noiDung input[data-p="3"]').forEach(function (o) { o.oninput = function () { de.p3[+o.getAttribute('data-i')] = o.value.trim().replace(/\./g, ','); tong(); henLuu(); }; });
+    $$('#noiDung input[data-p="3"]').forEach(function (o) { o.oninput = function () { de.p3[+o.getAttribute('data-i')] = o.value.trim().replace(/\./g, ','); tong(); henLuu(); veCho(); }; });
+    // Phần III "cho điểm": bật / tắt từng câu (đáp án gốc giữ nguyên)
+    function datCho(d, x, bat) {
+      var t = CHAM.cho3(d), ds = [];
+      t[x] = bat;
+      for (var y = 0; y < t.length; y++) if (t[y]) ds.push(y);
+      if (ds.length) d.cho3 = ds; else delete d.cho3;
+    }
+    function veCho() {
+      var hop = $('#eCho'); if (!hop) return;
+      var t = CHAM.cho3(de), ds = [], treo = [];
+      for (var x = 0; x < SUA.so.p3; x++) if (t[x]) (de.p3[x] ? ds : treo).push(x + 1);
+      hop.style.display = ds.length || treo.length ? '' : 'none';
+      hop.innerHTML = (ds.length ? '<b>Câu cho điểm (mã ' + esc(maSua) + '): Phần III câu ' + ds.join(', ') + '</b> — mọi bài được trọn điểm các câu này, kể cả bỏ trống. Đáp án gốc vẫn giữ.' : '') +
+        (treo.length ? '<div style="color:var(--do)">Câu ' + treo.join(', ') + ' chưa có đáp án nên chưa được cho điểm – nhập đáp án gốc trước.</div>' : '');
+    }
+    $$('#noiDung [data-cho]').forEach(function (b) {
+      b.onclick = function () {
+        var x = +b.getAttribute('data-cho'), bat = !CHAM.cho3(de)[x], theo = [];
+        datCho(de, x, bat);
+        // đang sửa mã gốc và đã có bảng "Mã đề tương ứng": bật / tắt luôn câu tương ứng ở các mã khác
+        var TU = SUA.tuongUng || {}, q0 = SUA.so.p1 + (SUA.so.p2 || 0) * 4 + x;
+        if (maSua === maGoc(SUA)) Object.keys(SUA.de).forEach(function (m) {
+          if (m === maSua || !TU[m] || !TU[m][q0]) return;
+          var v = viTriCau(SUA, TU[m][q0] - 1);
+          if (v && v.phan === 3 && CHAM.k3(SUA.de[m])[v.i]) { datCho(SUA.de[m], v.i, bat); theo.push(m + ' câu ' + (v.i + 1)); }
+        });
+        b.classList.toggle('bat', bat); b.textContent = bat ? '✓ Cho điểm' : 'Cho điểm';
+        b.parentNode.classList.toggle('choD', bat);
+        veCho(); tong(); henLuu();
+        if (theo.length) bao((bat ? 'Đã cho điểm' : 'Đã bỏ cho điểm') + ' luôn câu tương ứng ở mã ' + theo.join(', '), 5000);
+      };
+    });
+    veCho();
     $('#eQuet').onclick = function () {
       docTT();
       if (API.trongGas() && moTabQuet({ cheDo: 'dapan', ky: SUA, lop: [] })) return;
