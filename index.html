@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>NKZip</title>
-<script>window.NK_BAN = '2.0.5';</script>
+<script>window.NK_BAN = '2.0.6';</script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://drive.google.com">
@@ -208,6 +208,11 @@
   table.xh td.hang { min-width:38px; }
   table.xh td.h1 { background:#ff0000; color:#000; } table.xh td.h2 { background:#00b0f0; } table.xh td.h3 { background:#548235; color:#fff; }
   table.xh tr.dauNhom td { border-top:3px solid #000; }
+  table.xhAnh th, table.xhAnh td { padding:4px 3px; min-width:30px; font-size:15px; }
+  table.xhAnh thead th, table.xhAnh tbody th { background:#d9d9d9; } table.xhAnh tbody th { padding:4px 10px; }
+  table.xhAnh td { background:#d9d9d9; }
+  .xhGiay .a1 { background:#ff0000 !important; color:#000; } .xhGiay .a2 { background:#375623 !important; color:#fff; } .xhGiay .a3 { background:#ffff00 !important; color:#000; }
+  .xhO { padding:0 5px; border:1px solid #000; font-weight:700; }
   .xhGhi { margin-top:8px; font-size:13.5px; line-height:1.55; max-width:1100px; } .xhGhi ul { margin:4px 0 0; padding-left:20px; }
   /* bảng điểm theo lớp (mẫu Excel của tổ) */
   .bdGiay { background:#fff; color:#000; padding:12px 14px; font-family:"Times New Roman",Times,serif; width:max-content; }
@@ -501,7 +506,7 @@
 <body>
 <div id="khung">
   <header id="dau">
-    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.5</span></div>
+    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.6</span></div>
     <button id="nutCheDo" class="cheDo" style="display:none"></button>
     <div class="giua"><div class="doan" id="tabBen"></div></div>
     <select id="chonTk" class="anDT" style="display:none" title="Tài khoản đang làm việc"></select>
@@ -514,7 +519,7 @@
     <aside id="ben">
       <h4 id="tdBen"></h4>
       <div id="dsBen"></div>
-      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.5 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
+      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.6 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
     </aside>
     <main id="chinh"></main>
   </div>
@@ -543,7 +548,7 @@
     <button class="vang" type="submit" id="dkNut">Gửi đăng kí</button>
     <div class="chuyenDN">Đã có tài khoản? <a href="#" id="denDN">Đăng nhập</a></div>
   </form>
-  <div class="banTT" style="margin-top:10px">NKZip v2.0.5 <span class="banMoi"></span></div>
+  <div class="banTT" style="margin-top:10px">NKZip v2.0.6 <span class="banMoi"></span></div>
   <div class="tacGia">Tác giả: <b>Nguyễn Đức Hiền</b>, giáo viên Vật lý trường THCS và THPT Nguyễn Khuyến Bình Dương.<br>Facebook: <a href="https://www.facebook.com/nguyen.hien.828861/" target="_blank" rel="noopener">facebook.com/nguyen.hien.828861</a><br>Thông tin &amp; tải NKZip: <a href="https://nkzip.web.app/" target="_blank" rel="noopener">nkzip.web.app</a></div>
 </div></div>
 <div id="hopMk" class="qHop" style="position:fixed;z-index:25"><form class="the" id="fMk">
@@ -6022,6 +6027,40 @@ var QUET = (function () {
       '<li><b>Làm tốt nhất toàn bài</b> (trung bình hạng các phần): ' + tbHang.slice(0, 3).map(function (x, i) { return (i + 1) + '. <b>' + esc(x.lop) + '</b> (' + so2(x.v).replace(',00', '') + ')'; }).join(' · ') + '</li></ul></div></div>';
     return h;
   }
+  // Môn Tiếng Anh (chỉ có Phần I): bảng từng câu – mỗi ô = % học sinh của lớp làm sai câu đó; mỗi cột xếp hạng các lớp
+  // (ít sai nhất = 1, bằng nhau cùng hạng theo số % đã làm tròn): hạng 1 đỏ, hạng 2 xanh lá đậm, hạng 3 vàng.
+  function laMonAnh(k) {
+    var mon = String(k.mon || '').toLowerCase().normalize('NFC');
+    return /(^|[^a-zà-ỹđ])(tiếng anh|anh|english)([^a-zà-ỹđ]|$)/.test(mon) && !cotKTDK(k).some(function (c) { return c.loai === 'cau' && c.phan !== 1; });
+  }
+  function htmlXHAnh(k, D) {
+    var cau = cotKTDK(k).filter(function (c) { return c.loai === 'cau'; }), theoLop = {};
+    KQ.filter(function (r) { return r.diem != null && !r.chuaGui && k.de[r.made]; }).forEach(function (r) { var l = r.lop || 'Chưa rõ lớp'; (theoLop[l] = theoLop[l] || []).push(r); });
+    var lop = D.lop.map(function (x) { return x.lop; });
+    // tên lớp gọn (12E1 → E1) khi mọi lớp cùng khối
+    var khoi = lop.map(function (l) { return nhomLop(l).khoi; }), gon = khoi[0] && khoi.every(function (x) { return x === khoi[0]; });
+    var ten = function (l) { return gon ? String(l).trim().slice(khoi[0].length).trim() || l : l; };
+    var pt = lop.map(function (l) {
+      return cau.map(function (c) {
+        var sai = 0, tinh = 0;
+        theoLop[l].forEach(function (r) { var t = c.tinh(r); if (t) { tinh++; if (!t.dung) sai++; } });
+        return tinh ? Math.round(sai * 100 / tinh) : null;
+      });
+    });
+    var h = '<div class="xhGiay"><div class="xhTD">PHÂN TÍCH CÂU SAI MÔN ' + esc(String(k.mon || '').toUpperCase()) + ' ' + esc(tenK(k).toUpperCase()) + '</div>' +
+      '<table class="xh xhAnh"><thead><tr><th>LỚP</th>' + cau.map(function (c) { return '<th>' + esc(c.nhan) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    lop.forEach(function (l, i) {
+      h += '<tr><th>' + esc(ten(l)) + '</th>' + cau.map(function (c, j) {
+        var v = pt[i][j];
+        if (v == null) return '<td>—</td>';
+        var hg = 1 + pt.filter(function (x) { return x[j] != null && x[j] < v; }).length;
+        return '<td' + (hg <= 3 ? ' class="a' + hg + '"' : '') + '>' + v + '</td>';
+      }).join('') + '</tr>';
+    });
+    h += '</tbody></table><div class="xhGhi"><b>Ghi chú.</b> Số trong ô: % học sinh của lớp làm sai câu đó (càng nhỏ càng tốt). Mỗi câu xếp hạng các lớp: ' +
+      '<span class="xhO a1">đỏ</span> = sai ít nhất, <span class="xhO a2">xanh lá</span> = thứ 2, <span class="xhO a3">vàng</span> = thứ 3 (bằng nhau thì cùng màu). Mọi mã đề đã quy về mã ' + esc(maGoc(k)) + '.</div></div>';
+    return h;
+  }
   function moXepHang(k) {
     if (!daMoXH) {
       var mk = prompt('Thống kê xếp hạng là thông tin mật.\nNhập mật khẩu:');
@@ -6033,7 +6072,7 @@ var QUET = (function () {
     if (!D.lop.length) return bao('Chưa có bài nào để thống kê.');
     var o = document.createElement('div'); o.id = 'hopXH';
     o.innerHTML = '<div class="xhKhung"><div class="hang khongIn" style="margin-bottom:10px"><b style="font-size:18px;flex:1">Thống kê xếp hạng · ' + esc(tenK(k)) + '</b>' +
-      '<button id="xhCopy" class="vang">📋 Copy ảnh</button><button id="xhDong">Đóng</button></div><div class="xhCuon">' + htmlXH(k, D) + '</div></div>';
+      '<button id="xhCopy" class="vang">📋 Copy ảnh</button><button id="xhDong">Đóng</button></div><div class="xhCuon">' + (laMonAnh(k) ? htmlXHAnh(k, D) : htmlXH(k, D)) + '</div></div>';
     document.body.appendChild(o);
     $('#xhDong').onclick = function () { o.remove(); };
     o.onclick = function (e) { if (e.target === o) o.remove(); };
