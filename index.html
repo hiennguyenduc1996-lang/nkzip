@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>NKZip</title>
-<script>window.NK_BAN = '2.0.7';</script>
+<script>window.NK_BAN = '2.0.8';</script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://drive.google.com">
@@ -129,6 +129,8 @@
   .khoi2 h5 { margin:0 0 4px; font-size:13px; }
   .macs { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
   .macs button.chon { border-color:var(--vang2); color:var(--vang); background:var(--the2); }
+  .cauSaiQ { margin-top:6px; padding:6px 10px; border-radius:10px; background:var(--the2); border:1px solid var(--vien); font-size:13.5px; line-height:1.45; color:var(--chu); word-break:break-word; }
+  td.cauSai { font-size:12.5px; min-width:240px; max-width:420px; white-space:normal; line-height:1.4; color:var(--do); }
   .nutCho { font-size:11.5px; padding:3px 9px; border-radius:999px; border:1.5px dashed var(--vien); color:var(--mo); background:transparent; flex:none; }
   .nutCho:hover { border-color:var(--xanh); color:var(--xanh); }
   .nutCho.bat { border:1.5px solid transparent; background:var(--xanh); color:#04260f; }
@@ -506,7 +508,7 @@
 <body>
 <div id="khung">
   <header id="dau">
-    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.7</span></div>
+    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.8</span></div>
     <button id="nutCheDo" class="cheDo" style="display:none"></button>
     <div class="giua"><div class="doan" id="tabBen"></div></div>
     <select id="chonTk" class="anDT" style="display:none" title="Tài khoản đang làm việc"></select>
@@ -519,7 +521,7 @@
     <aside id="ben">
       <h4 id="tdBen"></h4>
       <div id="dsBen"></div>
-      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.7 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
+      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.8 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
     </aside>
     <main id="chinh"></main>
   </div>
@@ -548,7 +550,7 @@
     <button class="vang" type="submit" id="dkNut">Gửi đăng kí</button>
     <div class="chuyenDN">Đã có tài khoản? <a href="#" id="denDN">Đăng nhập</a></div>
   </form>
-  <div class="banTT" style="margin-top:10px">NKZip v2.0.7 <span class="banMoi"></span></div>
+  <div class="banTT" style="margin-top:10px">NKZip v2.0.8 <span class="banMoi"></span></div>
   <div class="tacGia">Tác giả: <b>Nguyễn Đức Hiền</b>, giáo viên Vật lý trường THCS và THPT Nguyễn Khuyến Bình Dương.<br>Facebook: <a href="https://www.facebook.com/nguyen.hien.828861/" target="_blank" rel="noopener">facebook.com/nguyen.hien.828861</a><br>Thông tin &amp; tải NKZip: <a href="https://nkzip.web.app/" target="_blank" rel="noopener">nkzip.web.app</a></div>
 </div></div>
 <div id="hopMk" class="qHop" style="position:fixed;z-index:25"><form class="the" id="fMk">
@@ -569,12 +571,14 @@
   <div id="qThe">
     <div class="dong1"><div style="min-width:0;flex:1"><div class="ten2" id="qkTen"></div><div class="mo" id="qkPhu"></div></div><div class="d" id="qkDiem"></div></div>
     <div id="qkCanh"></div>
+    <div id="qkSai" class="cauSaiQ" style="display:none"></div>
     <div class="nut3" id="qkNut"><button id="qkXoa" class="nguy">Xoá</button><button id="qkGan">Gán học sinh</button><button id="qkXem" class="vang">Xem lại bài</button></div>
   </div>
   <div id="qLon">
     <div class="tt"><div style="min-width:0"><div class="ten" id="lkTen"></div><div class="phu3" id="lkPhu"></div><div class="phu3" id="lkPhan"></div></div>
       <div class="diem"><span id="lkDiem"></span><small id="lkToiDa"></small></div></div>
     <div id="lkCanh"></div>
+    <div id="lkSai" class="cauSaiQ" style="display:none"></div>
     <div id="lkKhung"><img id="lkAnh" alt="Bài vừa chấm"></div>
     <div id="lkDA"></div>
     <div class="nut2"><button id="lkXoa" class="nguy">Xoá</button><button id="lkGan">Gán học sinh</button><button class="vang" id="lkTiep">Chấm bài tiếp</button>
@@ -1500,6 +1504,15 @@ var CHAM = (function () {
     }
     return chamMa(doc, ky, ma, tam);
   }
+  // Danh sách câu sai từ kết quả cham(): Phần I "3", Phần II "1a", Phần III "TLN2" (câu cho điểm coi như đúng)
+  function dsSai(c) {
+    var ra = [], i;
+    if (!c || c.loi) return ra;
+    (c.ct1 || []).forEach(function (x, i) { if (x === 0) ra.push(String(i + 1)); });
+    for (i = 0; i < (c.ct2 || []).length; i++) if (c.ct2[i] === 0) ra.push(((i >> 2) + 1) + 'abcd'[i & 3]);
+    (c.ct3 || []).forEach(function (x, i) { if (x === 0) ra.push('TLN' + (i + 1)); });
+    return ra;
+  }
   function chamMa(doc, ky, ma, tam) {
     var de = ky.de[ma], d = ky.diem, i, j, a = k1(de), b = k2(de), c = k3(de), t3 = cho3(de);
     var p1 = doc.p1 || '', p2 = doc.p2 || '', p3 = doc.p3 || [];
@@ -1635,7 +1648,7 @@ var CHAM = (function () {
     return ds;
   }
 
-  return { cham: cham, timDe: timDe, timHS: timHS, gonSBD: gonSBD, moTaNghi: moTaNghi, boSoThua: boSoThua, diemToiDa: diemToiDa, diemGoc: diemGoc, heSo: heSo, heSoDe: heSoDe, chiaDeu: chiaDeu, MON: MON, diemMacDinh: diemMacDinh, bangNhau: bangNhau, cho3: cho3, kiemTra: kiemTra, loiBao: loiBao, soVN: soVN, tron: tron, k1: k1, k2: k2, k3: k3 };
+  return { cham: cham, timDe: timDe, timHS: timHS, gonSBD: gonSBD, moTaNghi: moTaNghi, boSoThua: boSoThua, diemToiDa: diemToiDa, diemGoc: diemGoc, heSo: heSo, heSoDe: heSoDe, chiaDeu: chiaDeu, MON: MON, diemMacDinh: diemMacDinh, bangNhau: bangNhau, cho3: cho3, dsSai: dsSai, kiemTra: kiemTra, loiBao: loiBao, soVN: soVN, tron: tron, k1: k1, k2: k2, k3: k3 };
 })();
 if (typeof module !== 'undefined') module.exports = CHAM;
 
@@ -3830,6 +3843,12 @@ var QUET = (function () {
       if (!cu.thieuAnh) { tt('Bài của ' + (kq.ten || 'SBD ' + kq.sbd) + ' đã chấm, kết quả không đổi'); return; }
       return chotBai(kq, anh, sach);
     }
+    if (cu && KY.giuCaHai) {                        // bài thi chọn "Trùng SBD: tự giữ cả 2 bài": không hỏi, lưu thành bài riêng
+      kq.id = kq.id + '_' + Date.now().toString(36);
+      chotBai(kq, anh, sach);
+      tt('Trùng SBD ' + kq.sbd + ' – đã tự giữ cả 2 bài. Đưa phiếu tiếp theo vào');
+      return;
+    }
     if (cu) return hoiTrung(kq, anh, cu, sach);
     chotBai(kq, anh, sach);
   }
@@ -3907,8 +3926,16 @@ var QUET = (function () {
     $('qkDiem').textContent = kq.diem == null ? '—' : CHAM.soVN(kq.diem);
     $('qkCanh').innerHTML = cb.map(function (x) { return '<div>⚠ ' + x.replace(/</g, '&lt;') + '</div>'; }).join('');
     $('qkCanh').style.display = cb.length ? 'block' : 'none';
+    var sai = cauSai(kq);
+    $('qkSai').textContent = sai; $('qkSai').style.display = sai ? 'block' : 'none';
     $('qkNut').style.display = '';
     $('qkXoa').textContent = $('lkXoa').textContent = 'Xoá'; $('qkXoa').hoiXoa = $('lkXoa').hoiXoa = 0;
+  }
+  // bài thi bật "Ghi chú câu sai": dòng "Câu sai: 3, 7, 1a, TLN2" trên thẻ kết quả
+  function cauSai(kq) {
+    if (!KY || !KY.ghiSai || kq.diem == null) return '';
+    var ds = CHAM.dsSai(CHAM.cham(kq, KY, kq.loiMade ? null : kq.made));
+    return 'Câu sai: ' + (ds.length ? ds.join(', ') : 'không có');
   }
   function anThe() { $('qThe').classList.remove('hien', 'loi'); }
   // Màn hình "bài vừa chấm": ảnh phiếu đã đánh dấu + họ tên, SBD, lớp, điểm; tự ẩn để chấm bài tiếp
@@ -3939,6 +3966,8 @@ var QUET = (function () {
     $('lkToiDa').textContent = kq.diem == null ? '' : 'trên ' + CHAM.soVN(kq.toiDa);
     $('lkCanh').innerHTML = cb.map(function (x) { return '<div>⚠ ' + x.replace(/</g, '&lt;') + '</div>'; }).join('');
     $('lkCanh').style.display = cb.length ? '' : 'none';
+    var sai = cauSai(kq);
+    $('lkSai').textContent = sai; $('lkSai').style.display = sai ? '' : 'none';
     $('lkAnh').src = anh || '';
   }
   function anLon() { clearTimeout(henAn); $('qLon').classList.remove('hien'); $('qLon').classList.remove('da'); lonHien = false; }
@@ -4940,7 +4969,7 @@ var QUET = (function () {
         var mt = sapXep.cot === c[0] ? '<span class="mui">' + (sapXep.nguoc ? '▼' : '▲') + '</span>' : '<span class="mui nhat">▲▼</span>';
         return '<th data-c="' + c[0] + '" class="sx' + (c[2] ? ' p' : '') + '" title="Bấm để sắp xếp">' + c[1] + mt + '</th>' +
           (c[0] === 'ten' ? '<th class="cotAnh" title="Ảnh bài làm đã lên web chưa: ✓ đã lên · ⏳ đang gửi">Ảnh</th>' : '');
-      }).join('') + '<th></th></tr>';
+      }).join('') + (k.ghiSai ? '<th title="Các câu làm sai: số = Phần I, 1a = Phần II, TLN1 = Phần III">Câu sai</th>' : '') + '<th></th></tr>';
     var nhomTr = 0, sbdTruoc = null;
     ds.forEach(function (r) {
       var co2 = '', lopTr = '';
@@ -4965,6 +4994,7 @@ var QUET = (function () {
         (r.anh && !r.chuaGui ? '<td class="cotAnh co" title="Ảnh đã lên web">✓</td>' : '<td class="cotAnh chua" title="Chưa có ảnh trên máy chủ (đang gửi lên, hoặc cần quét lại phiếu)">⏳</td>') +
         '<td>' + esc(r.lop) + '</td><td>' + esc(k.tuChonMa ? tenMaDe(k, r.made) : r.made) +
         '</td><td class="p diem">' + vn(r.diem) + '</td><td class="p">' + vn(r.d1) + '</td><td class="p">' + vn(r.d2) + '</td><td class="p">' + vn(r.d3) +
+        (k.ghiSai ? '</td><td class="cauSai">' + esc(r.diem == null ? '' : CHAM.dsSai(CHAM.cham(r, k, r.made)).join(', ') || '—') : '') +
         '</td><td>' + co2 + '</td></tr>';
     });
     h += '</table></div>' + (ds.length ? '' : '<p class="mo">' + (timBL && KQ.length ? 'Không có bài nào khớp “' + esc(timBL) + '”.' : 'Chưa có bài nào. Bấm “Chấm bài” để quét phiếu.') + '</p>') + '</div>';
@@ -6692,6 +6722,8 @@ var QUET = (function () {
       '<div class="o"><label>Tùy chỉnh (nhân điểm)</label><input id="eHs" value="' + esc(SUA.heSo || '') + '" placeholder="vd 4/3" style="width:100px"></div></div>' +
       (coP2 ? '<label class="hang" style="gap:6px;margin-top:10px;cursor:pointer;width:max-content"><input type="checkbox" id="eChia2"' + (SUA.p2ChiaDeu ? ' checked' : '') + '> Phần II chia đều (mỗi ý đúng = ¼ điểm câu, không theo thang 0,1 / 0,25 / 0,5 / 1)</label>' : '') +
       '<label class="hang" style="gap:6px;margin-top:10px;cursor:pointer;width:max-content;max-width:100%" title="Dùng khi học sinh nộp lẫn nhiều đề khác nhau: chỉ cần chụp liên tục, app tự nhận đề"><input type="checkbox" id="eTuMa"' + (SUA.tuChonMa ? ' checked' : '') + '> <b>Tự chọn mã đề theo điểm cao nhất</b>&nbsp;<span class="mo">(bỏ qua ô mã đề học sinh tô; mỗi mã tự quy về thang 10)</span></label>' +
+      '<label class="hang" style="gap:6px;margin-top:8px;cursor:pointer;width:max-content;max-width:100%"><input type="checkbox" id="eGhiSai"' + (SUA.ghiSai ? ' checked' : '') + '> <b>Ghi chú câu sai</b>&nbsp;<span class="mo">(hiện ngay sau khi chụp và ở bảng Bài làm, ví dụ: 3, 7, 1a, 2c, TLN4)</span></label>' +
+      '<label class="hang" style="gap:6px;margin-top:8px;cursor:pointer;width:max-content;max-width:100%"><input type="checkbox" id="eGiu2"' + (SUA.giuCaHai ? ' checked' : '') + '> <b>Trùng SBD: tự giữ cả 2 bài</b>&nbsp;<span class="mo">(không hỏi; phiếu bị chụp lại y hệt vẫn tự bỏ qua)</span></label>' +
       '<div class="hang" style="margin-top:10px;align-items:center"><span class="mo">Cấu trúc theo môn:</span>' +
       '<button class="nho" data-mon="toan">Toán · 12-4-6</button><button class="nho" data-mon="lhs">Lý - Hóa - Sinh · 18-4-6</button>' +
       '<button class="nho" data-mon="anh">Tiếng Anh · 40 câu × 0,25</button><span class="mo">Môn khác: tự nhập số câu và điểm ở trên.</span></div>' +
@@ -6750,6 +6782,8 @@ var QUET = (function () {
     ['eS1', 'eS2', 'eS3'].forEach(function (id) { if ($('#' + id)) $('#' + id).onchange = function () { docTT(); tuChia(); veChinh(); doi(); }; });
     if ($('#eChia2')) $('#eChia2').onchange = function () { docTT(); SUA.p2ChiaDeu = this.checked || undefined; tong(); doi(); };
     $('#eTuMa').onchange = function () { docTT(); SUA.tuChonMa = this.checked || undefined; tong(); doi(); };
+    $('#eGhiSai').onchange = function () { docTT(); SUA.ghiSai = this.checked || undefined; doi(); };
+    $('#eGiu2').onchange = function () { docTT(); SUA.giuCaHai = this.checked || undefined; doi(); };
     $('#eMau').onchange = function () {
       docTT(); SUA.mau = this.value; SUA.so = soMacDinh(SUA.mau); SUA.diem = CHAM.diemMacDinh(SUA.mau, false, 50);
       // phiếu không có Phần III (28-3 Tin, 24-4 Sử…): lấy đủ số câu của phiếu, 0,25 điểm/câu Phần I, 1 điểm/câu Phần II
