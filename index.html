@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>NKZip</title>
-<script>window.NK_BAN = '2.0.6';</script>
+<script>window.NK_BAN = '2.0.7';</script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://drive.google.com">
@@ -506,7 +506,7 @@
 <body>
 <div id="khung">
   <header id="dau">
-    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.6</span></div>
+    <div class="logo"><i>NK</i><span class="tenApp">NK<b>Zip</b></span><span class="chip">v2.0.7</span></div>
     <button id="nutCheDo" class="cheDo" style="display:none"></button>
     <div class="giua"><div class="doan" id="tabBen"></div></div>
     <select id="chonTk" class="anDT" style="display:none" title="Tài khoản đang làm việc"></select>
@@ -519,7 +519,7 @@
     <aside id="ben">
       <h4 id="tdBen"></h4>
       <div id="dsBen"></div>
-      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.6 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
+      <div class="day"><button id="nutMoi" class="vang"></button><div class="banTT">NKZip v2.0.7 <span class="banMoi">· đang kiểm tra bản mới…</span></div></div>
     </aside>
     <main id="chinh"></main>
   </div>
@@ -548,7 +548,7 @@
     <button class="vang" type="submit" id="dkNut">Gửi đăng kí</button>
     <div class="chuyenDN">Đã có tài khoản? <a href="#" id="denDN">Đăng nhập</a></div>
   </form>
-  <div class="banTT" style="margin-top:10px">NKZip v2.0.6 <span class="banMoi"></span></div>
+  <div class="banTT" style="margin-top:10px">NKZip v2.0.7 <span class="banMoi"></span></div>
   <div class="tacGia">Tác giả: <b>Nguyễn Đức Hiền</b>, giáo viên Vật lý trường THCS và THPT Nguyễn Khuyến Bình Dương.<br>Facebook: <a href="https://www.facebook.com/nguyen.hien.828861/" target="_blank" rel="noopener">facebook.com/nguyen.hien.828861</a><br>Thông tin &amp; tải NKZip: <a href="https://nkzip.web.app/" target="_blank" rel="noopener">nkzip.web.app</a></div>
 </div></div>
 <div id="hopMk" class="qHop" style="position:fixed;z-index:25"><form class="the" id="fMk">
@@ -1463,16 +1463,44 @@ var CHAM = (function () {
     for (i = 0; i < c.length; i++) if (c[i]) t += d.p3;
     return t;
   }
-  function diemToiDa(ky, de) { return tron(diemGoc(ky, de) * heSo(ky)); }
+  // Hệ số nhân điểm của một mã đề. Chế độ "Tự chọn mã đề" (ky.tuChonMa): mỗi mã tự quy về thang 10
+  // (đề Sinh chỉ có 18-4 = 8,5 điểm gốc → × 20/17), trừ khi giáo viên đã nhập ô Tùy chỉnh.
+  function heSoDe(ky, de) {
+    if (ky && ky.tuChonMa && !String(ky.heSo || '').trim()) { var g = diemGoc(ky, de); return g > 0 ? 10 / g : 1; }
+    return heSo(ky);
+  }
+  function diemToiDa(ky, de) { return tron(diemGoc(ky, de) * heSoDe(ky, de)); }
 
+  // Chế độ "Tự chọn mã đề theo điểm cao nhất": bỏ qua ô mã đề học sinh tô, chấm thử với mọi mã rồi lấy mã đạt tỉ lệ
+  // điểm cao nhất. doc.maTu = false nghĩa là giáo viên đã tự chọn mã cho bài này → giữ nguyên mã đó.
+  // Kết quả thêm: tuMa (mã do app chọn), maSat (mã cao nhất chỉ hơn mã kế tiếp dưới 10% → nên mở xem lại), maNhi (mã kế tiếp).
+  var SAT_MA = 0.1;
   function cham(doc, ky, madeChon) {
+    var cac = Object.keys((ky && ky.de) || {});
+    if (ky && ky.tuChonMa && cac.length > 1 && doc.maTu !== false) {
+      var tot = null, nhi = null;
+      cac.forEach(function (m) {
+        var k = chamMa(doc, ky, m, false), g = diemGoc(ky, ky.de[m]);
+        if (!g) return;
+        var x = { kq: k, tl: k.goc / g };
+        if (!tot || x.tl > tot.tl) { nhi = tot; tot = x; } else if (!nhi || x.tl > nhi.tl) nhi = x;
+      });
+      if (tot) {
+        tot.kq.tuMa = true;
+        if (nhi) { tot.kq.maNhi = nhi.kq.made; tot.kq.maSat = tot.tl - nhi.tl < SAT_MA; }
+        return tot.kq;
+      }
+    }
     var ma = timDe(ky, madeChon != null ? madeChon : doc.made), tam = false;
     // học sinh quên tô / tô sai mã đề: tạm chấm theo mã nhỏ nhất (mã A, mã gốc), đánh dấu tamMa để giáo viên sửa sau
     if (ma === null) {
-      var cac = Object.keys(ky.de || {}).sort(function (a, b) { return a.localeCompare(b, 'vi', { numeric: true }); });
+      cac.sort(function (a, b) { return a.localeCompare(b, 'vi', { numeric: true }); });
       if (!cac.length) return { loi: 'made', made: doc.made };
       ma = cac[0]; tam = true;
     }
+    return chamMa(doc, ky, ma, tam);
+  }
+  function chamMa(doc, ky, ma, tam) {
     var de = ky.de[ma], d = ky.diem, i, j, a = k1(de), b = k2(de), c = k3(de), t3 = cho3(de);
     var p1 = doc.p1 || '', p2 = doc.p2 || '', p3 = doc.p3 || [];
     var kq = { made: ma, tamMa: tam, d1: 0, d2: 0, d3: 0, dung1: 0, so1: 0, dung3: 0, so3: 0, ct1: [], ct2: [], ct3: [], diem2: [] };
@@ -1511,7 +1539,7 @@ var CHAM = (function () {
     }
     kq.d1 = tron(kq.d1); kq.d2 = tron(kq.d2); kq.d3 = tron(kq.d3);
     kq.goc = tron(kq.d1 + kq.d2 + kq.d3);             // điểm trước khi nhân hệ số
-    kq.diem = tron(kq.goc * heSo(ky));
+    kq.diem = tron(kq.goc * heSoDe(ky, de));
     kq.toiDa = diemToiDa(ky, de);
     return kq;
   }
@@ -1570,7 +1598,7 @@ var CHAM = (function () {
   function kiemTra(bai, ky, made) {
     var ra = { sbd: '', made: '', trong: [], kep: [] }, s = gonSBD(bai.sbd || ''), m = String(made != null ? made : (bai.made || '')), i;
     if (s.indexOf('*') >= 0) ra.sbd = 'hai'; else if (!/^\d+$/.test(s)) ra.sbd = 'thiếu';
-    if (m.indexOf('*') >= 0) ra.made = 'hai'; else if (!m || m.indexOf('_') >= 0) ra.made = 'thiếu'; else if (ky && !(ky.de || {})[m] && Object.keys(ky.de || {}).length > 1) ra.made = 'sai';
+    if (ky && ky.tuChonMa) { /* tự chọn mã đề: không cần học sinh tô mã */ } else if (m.indexOf('*') >= 0) ra.made = 'hai'; else if (!m || m.indexOf('_') >= 0) ra.made = 'thiếu'; else if (ky && !(ky.de || {})[m] && Object.keys(ky.de || {}).length > 1) ra.made = 'sai';
     var de = ky && ky.de ? (ky.de[m] || ky.de[Object.keys(ky.de)[0]]) : null;
     if (!de) return ra;
     var a1 = k1(de), a2 = k2(de), a3 = k3(de), p1 = bai.p1 || '', p2 = bai.p2 || '', p3 = bai.p3 || [];
@@ -1607,7 +1635,7 @@ var CHAM = (function () {
     return ds;
   }
 
-  return { cham: cham, timDe: timDe, timHS: timHS, gonSBD: gonSBD, moTaNghi: moTaNghi, boSoThua: boSoThua, diemToiDa: diemToiDa, diemGoc: diemGoc, heSo: heSo, chiaDeu: chiaDeu, MON: MON, diemMacDinh: diemMacDinh, bangNhau: bangNhau, cho3: cho3, kiemTra: kiemTra, loiBao: loiBao, soVN: soVN, tron: tron, k1: k1, k2: k2, k3: k3 };
+  return { cham: cham, timDe: timDe, timHS: timHS, gonSBD: gonSBD, moTaNghi: moTaNghi, boSoThua: boSoThua, diemToiDa: diemToiDa, diemGoc: diemGoc, heSo: heSo, heSoDe: heSoDe, chiaDeu: chiaDeu, MON: MON, diemMacDinh: diemMacDinh, bangNhau: bangNhau, cho3: cho3, kiemTra: kiemTra, loiBao: loiBao, soVN: soVN, tron: tron, k1: k1, k2: k2, k3: k3 };
 })();
 if (typeof module !== 'undefined') module.exports = CHAM;
 
@@ -3764,6 +3792,8 @@ var QUET = (function () {
         kyThi: KY.id, tenKy: KY.ten, sbd: sbd, ten: hs ? hs.ten : '', lop: hs ? hs.lop : '',
         made: c.loi ? (doc.made || '') : c.made, loiMade: !!c.loi,
         maTam: !!c.tamMa,                           // không đọc được mã đề: đang tạm chấm theo mã nhỏ nhất (mã A)
+        maTu: c.tuMa ? true : undefined,            // chế độ tự chọn mã đề: mã do app chọn (điểm cao nhất)
+        maSat: c.maSat ? true : undefined, maNhi: c.maSat ? c.maNhi : undefined,
         diem: c.loi ? null : c.diem, d1: c.d1 || 0, d2: c.d2 || 0, d3: c.d3 || 0, toiDa: c.toiDa || 0,
         dung1: c.dung1 || 0, so1: c.so1 || 0, dung3: c.dung3 || 0, so3: c.so3 || 0,
         p1: doc.p1, p2: doc.p2, p3: doc.p3, nghi: doc.nghi || [], luc: new Date().toISOString(), anh: '',
@@ -3892,6 +3922,7 @@ var QUET = (function () {
     var ds = CHAM.loiBao(kt, !!kq.ten);
     if (kq.loiMade && !kt.made) ds.push('Chưa xác định được mã đề');
     if (kq.maTam) ds.push('Không đọc được mã đề – tạm chấm theo mã ' + kq.made + ', sửa lại sau nếu sai');
+    if (kq.maSat) ds.push('Mã đề chưa chắc: ' + kq.made + ' và ' + kq.maNhi + ' điểm gần bằng nhau – xem lại sau');
     return ds;
   }
   function hienLon(kq, anh, giu) {
@@ -4924,6 +4955,7 @@ var QUET = (function () {
       if (!r.ten) co2 += '<span class="nhan do">' + (kt.sbd === 'hai' ? 'SBD tô 2 ô' : kt.sbd === 'thiếu' ? 'SBD tô thiếu' : 'SBD không có trong lớp') + '</span> ';
       if (r.loiMade) co2 += '<span class="nhan do">chưa rõ mã đề</span> ';
       if (r.maTam) co2 += '<span class="nhan do" title="Học sinh không tô / tô sai mã đề: đang tạm chấm theo mã ' + esc(r.made) + '. Mở bài, chọn đúng mã đề rồi Lưu.">tạm chấm mã ' + esc(r.made) + '</span> ';
+      if (r.maSat) co2 += '<span class="nhan do" title="Chế độ tự chọn mã đề: điểm theo mã ' + esc(tenMaDe(k, r.made)) + ' và mã ' + esc(tenMaDe(k, r.maNhi)) + ' gần bằng nhau. Mở bài, xem ảnh, chọn đúng mã đề rồi Lưu.">mã chưa chắc</span> ';
       if (kt.kep.length) co2 += '<span class="nhan do" title="' + esc(kt.kep.join(', ')) + '">' + kt.kep.length + ' câu tô 2 ô</span> ';
       if (kt.trong.length) co2 += '<span class="nhan" title="' + esc(kt.trong.join(', ')) + '">' + kt.trong.length + ' câu bỏ trống</span> ';
       var ng = CHAM.moTaNghi(r.nghi, k, r.made);
@@ -4931,7 +4963,7 @@ var QUET = (function () {
       h += '<tr class="bam' + lopTr + '" data-id="' + esc(r.id) + '"><td>' + esc(r.sbd) + '</td><td>' + esc(r.ten) + '</td>' +
         // ảnh bài làm đã lên web chưa (ảnh gửi sau điểm; ✓ tự hiện khi ảnh lên)
         (r.anh && !r.chuaGui ? '<td class="cotAnh co" title="Ảnh đã lên web">✓</td>' : '<td class="cotAnh chua" title="Chưa có ảnh trên máy chủ (đang gửi lên, hoặc cần quét lại phiếu)">⏳</td>') +
-        '<td>' + esc(r.lop) + '</td><td>' + esc(r.made) +
+        '<td>' + esc(r.lop) + '</td><td>' + esc(k.tuChonMa ? tenMaDe(k, r.made) : r.made) +
         '</td><td class="p diem">' + vn(r.diem) + '</td><td class="p">' + vn(r.d1) + '</td><td class="p">' + vn(r.d2) + '</td><td class="p">' + vn(r.d3) +
         '</td><td>' + co2 + '</td></tr>';
     });
@@ -4979,9 +5011,10 @@ var QUET = (function () {
   }
 
   function tinhLai(k, r, sbd, made) {
-    var doc = { p1: r.p1, p2: r.p2, p3: r.p3, made: made != null ? made : r.made };
+    var doc = { p1: r.p1, p2: r.p2, p3: r.p3, made: made != null ? made : r.made, maTu: r.maTu };
     var c = CHAM.cham(doc, k, made != null ? made : r.made), hs = CHAM.timHS(DL.lop, sbd);
     var m = sao(r);
+    ganTuMa(k, m, c);
     m.sbd = hs && hs.sbd || sbd; m.ten = hs ? hs.ten : ''; m.lop = hs ? hs.lop : '';
     m.loiMade = !!c.loi; m.made = c.loi ? (made || r.made || '') : c.made;
     m.diem = c.loi ? null : c.diem; m.d1 = c.d1 || 0; m.d2 = c.d2 || 0; m.d3 = c.d3 || 0; m.toiDa = c.toiDa || 0;
@@ -4989,10 +5022,18 @@ var QUET = (function () {
     if (c.tamMa) m.maTam = true;                     // vẫn chưa rõ mã đề: tạm theo mã nhỏ nhất (giáo viên chọn mã đề thì bỏ dấu này)
     return m;
   }
+  function tenMaDe(k, m) { return k.tenMa && k.tenMa[m] ? k.tenMa[m] : m; }
+  // chế độ "Tự chọn mã đề": ghi lại mã app chọn / mã sát điểm (giáo viên đã chọn mã tay thì maTu = false, giữ nguyên)
+  function ganTuMa(k, m, c) {
+    if (c.tuMa) { m.maTu = true; if (c.maSat) { m.maSat = true; m.maNhi = c.maNhi; } else { delete m.maSat; delete m.maNhi; } delete m.maTam; }
+    else if (!k.tuChonMa) { delete m.maTu; delete m.maSat; delete m.maNhi; }
+    else { delete m.maSat; delete m.maNhi; }
+  }
   function boTam(m) { m = sao(m); delete m.chuaGui; if (String(m.anh || '').indexOf('data:') === 0) m.anh = ''; return m; }
   // chỉ tính lại điểm (giữ nguyên SBD, họ tên, lớp đã gán)
   function tinhDiem(k, r) {
-    var made = r.loiMade ? null : r.made, c = CHAM.cham({ p1: r.p1, p2: r.p2, p3: r.p3, made: made != null ? made : r.made }, k, made != null ? made : r.made), m = sao(r);
+    var made = r.loiMade ? null : r.made, c = CHAM.cham({ p1: r.p1, p2: r.p2, p3: r.p3, made: made != null ? made : r.made, maTu: r.maTu }, k, made != null ? made : r.made), m = sao(r);
+    ganTuMa(k, m, c);
     m.loiMade = !!c.loi; m.made = c.loi ? (r.made || '') : c.made;
     m.diem = c.loi ? null : c.diem; m.d1 = c.d1 || 0; m.d2 = c.d2 || 0; m.d3 = c.d3 || 0; m.toiDa = c.toiDa || 0;
     m.dung1 = c.dung1 || 0; m.so1 = c.so1 || 0; m.dung3 = c.dung3 || 0; m.so3 = c.so3 || 0;
@@ -5149,8 +5190,10 @@ var QUET = (function () {
   }
   function nutBong(nhan, co, kieu, dl) { return '<button class="bong' + (co ? ' ' + kieu : '') + '" ' + dl + '>' + nhan + '</button>'; }
   function veXemBen() {
-    var k = ky(), r = XEM.r, moi = XEM.id === null, de = k.de[r.made] || k.de[Object.keys(k.de)[0]];
-    var c = CHAM.cham(r, k, r.made), a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), hs = CHAM.timHS(DL.lop, r.sbd), h = '', i, j;
+    var k = ky(), r = XEM.r, moi = XEM.id === null;
+    var c = CHAM.cham(r, k, r.made);
+    if (c.tuMa && !c.loi && c.made !== r.made) r.made = c.made;   // tự chọn mã đề: hiện theo mã app vừa chọn
+    var de = k.de[r.made] || k.de[Object.keys(k.de)[0]], a1 = CHAM.k1(de), a2 = CHAM.k2(de), a3 = CHAM.k3(de), hs = CHAM.timHS(DL.lop, r.sbd), h = '', i, j;
     var nhung = !!(XEM.tc && XEM.tc.nhung);
     h += moi ? '<h3 style="margin:0 0 6px">Thêm bài bằng tay</h3>' : '<div class="dieuHuong"><button id="sTruoc" title="Học sinh trước (← trên bàn phím)">‹</button><span>' + (XEM.vt + 1) + ' / ' + XEM.n + '</span><button id="sSau" title="Học sinh sau (→ trên bàn phím)">›</button>' + (nhung ? '' : '<button id="sDong" title="Đóng (Esc)">✕</button>') + '</div>';
     if (XEM.tc && XEM.tc.dau) h += XEM.tc.dau(XEM.goc);
@@ -5161,7 +5204,9 @@ var QUET = (function () {
       (function () { var cb = CHAM.loiBao(CHAM.kiemTra(r, k, r.made), !!hs); return cb.length ? '<div class="canhXem">' + cb.map(function (x) { return '<div>⚠ ' + esc(x) + '</div>'; }).join('') + '</div>' : ''; })() +
       (function () { var ng = CHAM.moTaNghi(XEM.goc.nghi, k, r.made); return ng.length ? '<div><span class="nhan">Máy đọc chưa chắc, nên xem lại: ' + esc(ng.join('; ')) + '</span></div>' : ''; })() +
       '<div class="hang" style="margin-top:8px"><div class="o" style="flex:1"><label>Số báo danh</label><input id="sSbd" value="' + esc(r.sbd) + '" inputmode="numeric" style="width:100%"></div>' +
-      '<div class="o" style="flex:1"><label>Mã đề' + (r.maTam ? ' <b style="color:var(--do)">(tạm – học sinh không tô mã đề: chọn đúng mã rồi Lưu)</b>' : '') + '</label><select id="sMade" style="width:100%">' + Object.keys(k.de).map(function (m) { return '<option' + (m === r.made ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div></div>';
+      '<div class="o" style="flex:1"><label>Mã đề' + (r.maTam ? ' <b style="color:var(--do)">(tạm – học sinh không tô mã đề: chọn đúng mã rồi Lưu)</b>' : '') +
+        (c.tuMa ? ' <b style="color:' + (c.maSat ? 'var(--do)' : 'var(--xanh)') + '">(app tự chọn' + (c.maSat ? ' – chưa chắc, gần bằng mã ' + esc(tenMaDe(k, c.maNhi)) + ': xem ảnh rồi chọn đúng mã' : '') + ')</b>' : '') +
+        '</label><select id="sMade" style="width:100%">' + Object.keys(k.de).map(function (m) { return '<option value="' + esc(m) + '"' + (m === r.made ? ' selected' : '') + '>' + esc(tenMaDe(k, m)) + '</option>'; }).join('') + '</select></div></div>';
     // Phần I
     var L = MAU[k.mau].madeNhan.length === 5 && k.mau === 'zip50' ? 'ABCD' : 'ABCD', co1 = false;
     for (i = 0; i < a1.length; i++) if (a1[i]) {
@@ -5200,7 +5245,7 @@ var QUET = (function () {
     $('#sSbd').oninput = function () { r.sbd = this.value.trim(); };
     $('#sSbd').onchange = function () { r.sbd = this.value.trim(); veXemBen(); };
     $('#sGan').onclick = function () { chonHocSinh(function (s) { r.sbd = String(s.sbd); luuBai(); }); };      // gán xong là tự lưu
-    $('#sMade').onchange = function () { r.made = this.value; r.maTam = false; veXemBen(); };     // giáo viên đã chọn mã đề: hết "tạm chấm"
+    $('#sMade').onchange = function () { r.made = this.value; r.maTam = false; if (k.tuChonMa) { r.maTu = false; delete r.maSat; delete r.maNhi; } veXemBen(); };     // giáo viên đã chọn mã đề: hết "tạm chấm"
     $$('#xemBen .bong').forEach(function (b) {
       b.onclick = function () {
         var p = b.getAttribute('data-p'), i2 = +b.getAttribute('data-i'), v = b.getAttribute('data-v'), s = p === '1' ? r.p1 : r.p2;
@@ -6646,6 +6691,7 @@ var QUET = (function () {
       (coP2 ? '<div class="o"><label>Điểm/câu Phần II</label><input id="eD2" type="number" step="any" value="' + SUA.diem.p2 + '" style="width:100px"></div><div class="o"><label>Điểm/câu Phần III</label><input id="eD3" type="number" step="any" value="' + SUA.diem.p3 + '" style="width:100px"></div>' : '') +
       '<div class="o"><label>Tùy chỉnh (nhân điểm)</label><input id="eHs" value="' + esc(SUA.heSo || '') + '" placeholder="vd 4/3" style="width:100px"></div></div>' +
       (coP2 ? '<label class="hang" style="gap:6px;margin-top:10px;cursor:pointer;width:max-content"><input type="checkbox" id="eChia2"' + (SUA.p2ChiaDeu ? ' checked' : '') + '> Phần II chia đều (mỗi ý đúng = ¼ điểm câu, không theo thang 0,1 / 0,25 / 0,5 / 1)</label>' : '') +
+      '<label class="hang" style="gap:6px;margin-top:10px;cursor:pointer;width:max-content;max-width:100%" title="Dùng khi học sinh nộp lẫn nhiều đề khác nhau: chỉ cần chụp liên tục, app tự nhận đề"><input type="checkbox" id="eTuMa"' + (SUA.tuChonMa ? ' checked' : '') + '> <b>Tự chọn mã đề theo điểm cao nhất</b>&nbsp;<span class="mo">(bỏ qua ô mã đề học sinh tô; mỗi mã tự quy về thang 10)</span></label>' +
       '<div class="hang" style="margin-top:10px;align-items:center"><span class="mo">Cấu trúc theo môn:</span>' +
       '<button class="nho" data-mon="toan">Toán · 12-4-6</button><button class="nho" data-mon="lhs">Lý - Hóa - Sinh · 18-4-6</button>' +
       '<button class="nho" data-mon="anh">Tiếng Anh · 40 câu × 0,25</button><span class="mo">Môn khác: tự nhập số câu và điểm ở trên.</span></div>' +
@@ -6703,6 +6749,7 @@ var QUET = (function () {
     ['eTen', 'eMon', 'eNgay', 'eD1', 'eD2', 'eD3', 'eHs'].forEach(function (id) { if ($('#' + id)) $('#' + id).oninput = function () { docTT(); tong(); doi(); }; });
     ['eS1', 'eS2', 'eS3'].forEach(function (id) { if ($('#' + id)) $('#' + id).onchange = function () { docTT(); tuChia(); veChinh(); doi(); }; });
     if ($('#eChia2')) $('#eChia2').onchange = function () { docTT(); SUA.p2ChiaDeu = this.checked || undefined; tong(); doi(); };
+    $('#eTuMa').onchange = function () { docTT(); SUA.tuChonMa = this.checked || undefined; tong(); doi(); };
     $('#eMau').onchange = function () {
       docTT(); SUA.mau = this.value; SUA.so = soMacDinh(SUA.mau); SUA.diem = CHAM.diemMacDinh(SUA.mau, false, 50);
       // phiếu không có Phần III (28-3 Tin, 24-4 Sử…): lấy đủ số câu của phiếu, 0,25 điểm/câu Phần I, 1 điểm/câu Phần II
@@ -6786,7 +6833,7 @@ var QUET = (function () {
   }
   // Tự động lưu bài thi đang sửa (0,8 giây sau lần thay đổi cuối), rồi chấm lại các bài đã làm theo đáp án / điểm mới
   var henLuuT = 0, henChamLaiT = 0, henChamLaiKy = null;
-  function vanTayDapAn(k) { return JSON.stringify([k.mau, k.so, k.diem, k.heSo || '', k.de, !!k.p2ChiaDeu]); }
+  function vanTayDapAn(k) { return JSON.stringify([k.mau, k.so, k.diem, k.heSo || '', k.de, !!k.p2ChiaDeu, !!k.tuChonMa]); }
   function dayChamLaiNgay() {
     xaTomTat();                                    // rời bài thi / đổi thẻ: ghi bảng tóm tắt đang hẹn (nếu đã đủ 1 phút từ lần ghi trước)
     if (henLuuT && SUA) { clearTimeout(henLuuT); henLuuT = 0; luuSua(SUA, true); return; }
